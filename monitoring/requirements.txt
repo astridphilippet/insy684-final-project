@@ -1,0 +1,8 @@
+# evidently 0.7.23 does not import with pandas 3.1+
+pandas<3.1
+scikit-learn
+mlflow==3.18.0
+prefect
+evidently==0.7.23
+sqlalchemy
+psycopg[binary]
