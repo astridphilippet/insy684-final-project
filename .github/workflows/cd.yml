@@ -1,0 +1,48 @@
+name: CD
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - name: api
+            context: ./api
+            file: ./api/Dockerfile
+          - name: mlflow
+            context: ./mlflow
+            file: ./mlflow/Dockerfile
+          - name: simulator
+            context: .
+            file: ./simulator/Dockerfile
+          - name: evidently
+            context: .
+            file: ./monitoring/Dockerfile
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push ${{ matrix.name }} image
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: true
+          tags: |
+            ghcr.io/astridphilippet/insy684-${{ matrix.name }}:latest
+            ghcr.io/astridphilippet/insy684-${{ matrix.name }}:${{ github.sha }}
