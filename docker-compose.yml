@@ -38,10 +38,13 @@ services:
       - mlflow
 
   frontend:
-    image: busybox # placeholder, P5 replaces this with the Flask webpage
-    command: tail -f /dev/null
+    build: ./frontend
     ports:
       - "8080:8080"
+    environment:
+      API_URL: http://model-api:8000
+    depends_on:
+      - model-api
 
   prometheus:
     image: prom/prometheus
@@ -49,6 +52,7 @@ services:
       - "9090:9090"
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+
   grafana:
     image: grafana/grafana
     ports:
@@ -58,3 +62,4 @@ services:
 
 volumes:
   mlflow-artifacts:
+
