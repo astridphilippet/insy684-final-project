@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Montréal Crime Forecast</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            background: #f4f6f9;
+            color: #142b49;
+        }
+
+        header {
+            background: #142b49;
+            color: white;
+            padding: 42px 24px;
+        }
+
+        .header-content {
+            max-width: 1000px;
+            margin: auto;
+        }
+
+        .eyebrow {
+            font-size: 12px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #b9cce2;
+        }
+
+        .course-title {
+            font-size: 13px;
+            color: #b9cce2;
+            margin-top: 8px;
+            line-height: 1.5;
+        }
+
+        h1 {
+            font-size: 34px;
+            margin: 14px 0;
+        }
+
+        header p {
+            color: #dce5ef;
+            line-height: 1.6;
+        }
+
+        main {
+            max-width: 1000px;
+            margin: 32px auto;
+            padding: 0 20px;
+            display: grid;
+            grid-template-columns: 1.4fr 1fr;
+            gap: 24px;
+            align-items: start;
+        }
+
+        .card {
+            background: white;
+            border: 1px solid #dfe5ec;
+            border-radius: 12px;
+            padding: 28px;
+            box-shadow: 0 4px 18px rgba(20, 43, 73, 0.04);
+        }
+
+        h2 {
+            font-size: 22px;
+            margin-top: 0;
+        }
+
+        .description {
+            color: #64748b;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            font-size: 14px;
+            margin-top: 20px;
+            margin-bottom: 8px;
+        }
+
+        input {
+            width: 100%;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            padding: 12px;
+            font-size: 16px;
+            color: #142b49;
+            background: white;
+        }
+
+        input:focus {
+            outline: 2px solid #577ca6;
+            outline-offset: 2px;
+        }
+
+        .hint {
+            color: #64748b;
+            font-size: 12px;
+            line-height: 1.5;
+            margin-top: 6px;
+        }
+
+        button {
+            width: 100%;
+            margin-top: 26px;
+            padding: 15px;
+            background: #142b49;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            font-weight: 600;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #24496f;
+        }
+
+        .result {
+            text-align: center;
+            padding: 28px 12px;
+            border-bottom: 1px solid #e2e8f0;
+            margin-bottom: 24px;
+        }
+
+        .prediction {
+            font-size: 60px;
+            font-weight: bold;
+            margin: 14px 0;
+        }
+
+        .result-label {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .error {
+            background: #fff1f2;
+            color: #9f1239;
+            padding: 16px;
+            border-radius: 7px;
+            line-height: 1.5;
+            margin-top: 18px;
+        }
+
+        .model-detail {
+            padding: 12px 0;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 14px;
+        }
+
+        .model-detail strong {
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .model-detail span {
+            color: #64748b;
+        }
+
+        footer {
+            text-align: center;
+            padding: 24px;
+            font-size: 12px;
+            color: #64748b;
+            line-height: 1.8;
+        }
+
+        @media (max-width: 760px) {
+            main {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 28px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <div class="header-content">
+
+        <div class="eyebrow">
+            Desautels Faculty of Management
+        </div>
+
+        <div class="course-title">
+            INSY 684 — Enterprise Data Science &amp; ML in Production II
+        </div>
+
+        <h1>Montréal Crime Forecast</h1>
+
+        <p>
+            Estimate daily reported crime counts using
+            historical observations and machine learning.
+        </p>
+
+    </div>
+</header>
+
+<main>
+
+    <section class="card">
+
+        <h2>Prediction Inputs</h2>
+
+        <p class="description">
+            Select a prediction date and provide recent
+            historical crime counts.
+            Calendar features are calculated automatically.
+        </p>
+
+        <form method="POST" action="/">
+
+            <label for="prediction_date">
+                Prediction date
+            </label>
+
+            <input
+                type="date"
+                id="prediction_date"
+                name="prediction_date"
+                value="{{ values.get('prediction_date', '') }}"
+                required
+            >
+
+            <label for="lag_1">
+                Previous day's crime count
+            </label>
+
+            <input
+                type="number"
+                id="lag_1"
+                name="lag_1"
+                min="0"
+                step="1"
+                placeholder="e.g. 42"
+                value="{{ values.get('lag_1', '') }}"
+                required
+            >
+
+            <div class="hint">
+                Total reported crimes one day before
+                the prediction date.
+            </div>
+
+            <label for="lag_7">
+                Crime count seven days ago
+            </label>
+
+            <input
+                type="number"
+                id="lag_7"
+                name="lag_7"
+                min="0"
+                step="1"
+                placeholder="e.g. 38"
+                value="{{ values.get('lag_7', '') }}"
+                required
+            >
+
+            <div class="hint">
+                Total reported crimes seven days before
+                the prediction date.
+            </div>
+
+            <label for="rolling_mean_7">
+                Previous seven-day average
+            </label>
+
+            <input
+                type="number"
+                id="rolling_mean_7"
+                name="rolling_mean_7"
+                min="0"
+                step="any"
+                placeholder="e.g. 40.5"
+                value="{{ values.get('rolling_mean_7', '') }}"
+                required
+            >
+
+            <div class="hint">
+                Average daily reported crimes over the
+                seven days preceding the prediction date.
+            </div>
+
+            <button type="submit">
+                Generate Prediction
+            </button>
+
+        </form>
+
+        {% if error %}
+            <div class="error" role="alert">
+                {{ error }}
+            </div>
+        {% endif %}
+
+    </section>
+
+    <section class="card">
+
+        <h2>Prediction Results</h2>
+
+        <div class="result" aria-live="polite">
+
+            {% if prediction is not none %}
+
+                <div class="result-label">
+                    Estimated daily crime count
+                </div>
+
+                <div class="prediction">
+                    {{ prediction }}
+                </div>
+
+                <div class="result-label">
+                    Predicted reported incidents
+                </div>
+
+            {% else %}
+
+                <div class="prediction">--</div>
+
+                <div class="result-label">
+                    Submit your inputs to generate
+                    a prediction.
+                </div>
+
+            {% endif %}
+
+        </div>
+
+        <h2>Model Information</h2>
+
+        <div class="model-detail">
+            <strong>Algorithm</strong>
+            <span>Random Forest Regressor</span>
+        </div>
+
+        <div class="model-detail">
+            <strong>Prediction target</strong>
+            <span>Daily reported crime count</span>
+        </div>
+
+        <div class="model-detail">
+            <strong>Input features</strong>
+            <span>3 calendar and 3 historical features</span>
+        </div>
+
+        <div class="model-detail">
+            <strong>Experiment tracking</strong>
+            <span>MLflow</span>
+        </div>
+
+        <div class="model-detail">
+            <strong>Model serving</strong>
+            <span>FastAPI</span>
+        </div>
+
+        <p class="description">
+            Predictions are statistical estimates for
+            educational purposes, not guarantees of
+            future crime activity.
+        </p>
+
+    </section>
+
+</main>
+
+<footer>
+    <strong>Desautels Faculty of Management</strong>
+    <div>
+        INSY 684 — Enterprise Data Science &amp; ML in Production II
+    </div>
+    <div>
+        Final Project | Fall 2026
+    </div>
+</footer>
+
+</body>
+</html>
