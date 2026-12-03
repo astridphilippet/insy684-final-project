@@ -62,8 +62,8 @@ def health():
 @app.post("/predict", response_model=PredictResponse)
 def predict(req: PredictRequest):
     model = get_model()
-    df = pd.DataFrame([req.features]).astype(float)
     try:
+        df = pd.DataFrame([req.features]).astype(float)
         result = model.predict(df)
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Bad input: {exc}")
