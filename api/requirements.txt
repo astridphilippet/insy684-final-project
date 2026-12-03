@@ -1,8 +1,11 @@
-fastapi
-uvicorn[standard]
-mlflow
-pandas
-scikit-learn
-prometheus-fastapi-instrumentator
-sqlalchemy
-psycopg[binary]
+# Pinned so the API loads models exactly like the MLflow v3.18.0 server
+# (mlflow/Dockerfile) saves them. Update these together.
+mlflow==3.18.0
+scikit-learn==1.9.1
+pandas==3.0.5
+fastapi==0.165.1
+uvicorn[standard]==0.54.0
+pydantic==2.13.5
+prometheus-fastapi-instrumentator==8.1.0
+sqlalchemy==2.1.9
+psycopg[binary]==3.3.9
