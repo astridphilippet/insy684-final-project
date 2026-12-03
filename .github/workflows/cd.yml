@@ -26,6 +26,9 @@ jobs:
           - name: evidently
             context: .
             file: ./monitoring/Dockerfile
+          - name: frontend
+            context: ./frontend
+            file: ./frontend/Dockerfile
     steps:
       - name: Check out code
         uses: actions/checkout@v4
