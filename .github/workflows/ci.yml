@@ -28,7 +28,8 @@ jobs:
           python-version: "3.11"
 
       - name: Install dependencies
-        run: pip install pandas pytest ruff mlflow scikit-learn prefect
+        # evidently 0.7.23 does not import with pandas 3.1+, hence the cap.
+        run: pip install "pandas<3.1" pytest ruff mlflow scikit-learn prefect evidently==0.7.23
 
       - name: Lint with ruff
         run: ruff check --select E,F .

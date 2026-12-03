@@ -1,0 +1,9 @@
+# Keeps the big dataset, git history and local files out of images built
+# from the repo root (simulator, evidently). The data is mounted instead.
+.git
+data/
+mlruns/
+mlartifacts/
+**/__pycache__
+.venv
+.env

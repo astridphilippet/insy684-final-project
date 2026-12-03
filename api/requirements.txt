@@ -4,3 +4,5 @@ mlflow
 pandas
 scikit-learn
 prometheus-fastapi-instrumentator
+sqlalchemy
+psycopg[binary]
