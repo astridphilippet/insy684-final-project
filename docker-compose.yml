@@ -34,8 +34,11 @@ services:
     environment:
       MLFLOW_TRACKING_URI: http://mlflow:5000
       MODEL_NAME: ${MODEL_NAME:-insy684-model}
+      # Every prediction is saved here for Evidently to monitor.
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
     depends_on:
       - mlflow
+      - postgres
 
   frontend:
     image: busybox # placeholder, P5 replaces this with the Flask webpage
@@ -55,6 +58,46 @@ services:
       - "3000:3000"
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning
+
+  # Sends unseen days to the API. Turn drift on with DRIFT=true (or
+  # DRIFT_AFTER=<n requests>) in .env, then: docker compose up -d simulator
+  simulator:
+    build:
+      context: .
+      dockerfile: simulator/Dockerfile
+    environment:
+      API_URL: http://model-api:8000
+      DATA_PATH: data/crimes_montreal_en.csv
+      RATE: ${SIM_RATE:-2}
+      DRIFT: ${DRIFT:-false}
+      DRIFT_AFTER: ${DRIFT_AFTER:-}
+      DRIFT_FACTOR: ${DRIFT_FACTOR:-1.6}
+    volumes:
+      - ./data:/app/data:ro
+    depends_on:
+      - model-api
+    restart: on-failure
+
+  # Evidently: drift + model error from logged predictions, saved to
+  # Postgres (table drift_metrics); retrains with the Prefect flow on drift.
+  evidently:
+    build:
+      context: .
+      dockerfile: monitoring/Dockerfile
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      DATA_PATH: data/crimes_montreal_en.csv
+      CHECK_INTERVAL: ${CHECK_INTERVAL:-60}
+      RETRAIN_COOLDOWN: ${RETRAIN_COOLDOWN:-3600}
+    volumes:
+      - ./data:/app/data:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mlflow:
+        condition: service_started
+    restart: unless-stopped
 
 volumes:
   mlflow-artifacts:
