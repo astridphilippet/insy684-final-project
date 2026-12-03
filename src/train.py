@@ -74,7 +74,7 @@ def promote_best():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--data", default="data/crimes.csv")
+    parser.add_argument("--data", default="data/crimes_montreal_en.csv")
     args = parser.parse_args()
 
     df = preprocess(load_crimes(args.data))

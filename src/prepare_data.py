@@ -1,8 +1,9 @@
-"""Turn the raw SPVM crime file (French columns) into data/crimes.csv.
+"""Turn the raw SPVM crime file (French columns) into data/crimes_montreal_en.csv.
 
 Works with the city's CSV or an Excel copy of it:
     python -m src.prepare_data path/to/actes-criminels.xlsx
 """
+import os
 import sys
 
 import pandas as pd
@@ -57,7 +58,9 @@ def translate(raw: pd.DataFrame) -> pd.DataFrame:
 
 if __name__ == "__main__":
     src = sys.argv[1]
-    out = sys.argv[2] if len(sys.argv) > 2 else "data/crimes.csv"
+    out = sys.argv[2] if len(sys.argv) > 2 else "data/crimes_montreal_en.csv"
     df = translate(read_raw(src))
+    # data/ is gitignored, so it may not exist yet on a fresh clone.
+    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     df.to_csv(out, index=False)
     print(f"Wrote {len(df):,} rows to {out}")
