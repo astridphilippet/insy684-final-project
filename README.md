@@ -313,7 +313,7 @@ model-loading URI.
 | MLflow | http://localhost:5000 |
 | FastAPI | http://localhost:8000 |
 | FastAPI Documentation | http://localhost:8000/docs |
-| Flask Frontend (planned) | http://localhost:8080 |
+| Flask Frontend | http://localhost:8080 |
 | Prometheus | http://localhost:9090 |
 | Grafana | http://localhost:3000 |
 
@@ -387,7 +387,13 @@ The frontend operates independently from the model
 API and is intended to run in a separate Docker
 container on port 8080.
 
-Frontend development is currently in progress.
+![Flask frontend showing a prediction from the champion model](frontend/frontend.png)
+
+*The frontend after submitting a prediction request. This screenshot
+comes from a local run where the champion model was trained on the small
+sample dataset in `tests/data/`, so the predicted value is low; with the
+full Montréal dataset the prediction is on the scale of the real daily
+counts.*
 
 ## 10. Monitoring and Drift Detection
 
