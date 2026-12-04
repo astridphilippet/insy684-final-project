@@ -94,5 +94,4 @@ groups:
           noDataState: NoData
           execErrState: Error
           isPaused: false
-          notification_settings:
-            receiver: astrid philippet
+          
