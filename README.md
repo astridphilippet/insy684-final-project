@@ -503,7 +503,7 @@ it:
    came with the real crime count.
 5. Saves the results as one row in the
    `drift_metrics` table, which Grafana reads.
-6. If drift is detected, records a retraining trigger (`retrain_triggered`) and logs it. Automatic retraining is currently disabled: the retrain action does nothing (`retrain=lambda: None`), because repeated retraining created many MLflow model versions. `RETRAIN_COOLDOWN` (default 3600 seconds) limits how often a trigger is recorded.
+6.  If drift is detected, automatic retraining is triggered through the Prefect training flow. The models are retrained using the available crime dataset, registered in MLflow, and the best-performing model is assigned the `champion` alias based on RMSE. The retraining trigger (`retrain_triggered`) is recorded in PostgreSQL. `RETRAIN_COOLDOWN` (default 3600 seconds) limits how frequently retraining can be triggered.
 
 ### Traffic Simulation
 
@@ -615,12 +615,8 @@ must never be committed to the repository.
 
 ## 14. Project Status
 
-All components are implemented and start with
-`docker compose up`: training with MLflow and
-Prefect, the model API, the frontend, prediction
-logging, Evidently drift detection with automatic
-retraining, Prometheus, Grafana, and CI/CD with
-GitHub Actions.
+All core components are implemented, including training with MLflow and Prefect, model serving through FastAPI, the Flask frontend, PostgreSQL prediction logging, Evidently drift detection with automatic retraining enabled, Prometheus, Grafana, and CI/CD through GitHub Actions.
+When data drift is detected and the retraining cooldown has elapsed, the Prefect training pipeline is automatically triggered to retrain the models and update the champion model in MLflow.
 
 Remaining work:
 
