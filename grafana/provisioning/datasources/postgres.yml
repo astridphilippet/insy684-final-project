@@ -5,8 +5,8 @@ datasources:
     access: proxy
     url: postgres:5432
     user: ${POSTGRES_USER}
-    database: ${POSTGRES_DB}
     jsonData:
+      database: ${POSTGRES_DB}
       sslmode: disable
     secureJsonData:
       password: ${POSTGRES_PASSWORD}
