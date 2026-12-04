@@ -6,3 +6,6 @@ prefect
 evidently==0.7.23
 sqlalchemy
 psycopg[binary]
+# OpenTelemetry 1.46.0 breaks the FastAPI server Prefect starts for retraining.
+opentelemetry-api<1.46
+opentelemetry-sdk<1.46
