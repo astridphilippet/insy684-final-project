@@ -2,6 +2,18 @@
 
 INSY 684 – Final Project | Desautels Faculty of Management 
 
+## Team and Contributions
+
+| Member | Role | Main contributions |
+|---|---|---|
+| Astrid Philippet | Repository setup and monitoring dashboards | Created the repository, the Docker Compose skeleton and the first CI workflow. Added the first data validation tests. Set up Prometheus metrics and the Grafana dashboards (latency, error rate and drift panels, drift alert) and persisted PostgreSQL data in a named volume. |
+| Katerina Avvakumova | Data, tests and drift monitoring | Data loading, validation and preprocessing (`src/data.py`) with a committed sample dataset and tests. Traffic simulator, prediction logging to PostgreSQL and the Evidently drift job with its retraining trigger, plus their tests. |
+| Anto Abousefian | MLflow experiments and model registry | MLflow server, data preparation script and training script (`src/train.py`). Champion alias used by the API. Gradient Boosting experiment, model comparison and promotion fix. |
+| Jose Miguel Argueta | Training pipeline (Prefect) | Prefect training flow (`flows/training_flow.py`) that trains every model type, promotes the champion and compares models. Test that every model beats a naive baseline. |
+| Mia Ghrayeb | Model API | FastAPI service (`api/`) that loads the champion model and serves `/predict`. Input validation, model reload after retraining, integration tests and pinned dependencies. README revision. |
+| Taha Sajid Maqbool | CI/CD | Ruff and pytest steps in CI. Integration test for the API. CD workflow that publishes the Docker images, including the frontend, to GitHub Container Registry. Drift alert screenshot. |
+| Orlane Donkpegan | README and frontend | README with the Mermaid architecture diagram. Flask frontend (`frontend/`), containerized and added to Docker Compose. |
+
 ## 1. Project Overview
 
 This project develops an end-to-end machine learning
