@@ -21,13 +21,23 @@ accessibility, reliability and performance over time.
 
 ## 2. Dataset and Feature Engineering
 
-The dataset contains historical crime incidents
-reported in Montréal, with one observation per
-reported incident.
+The dataset is the City of Montréal's open
+[Actes criminels](https://donnees.montreal.ca/dataset/actes-criminels)
+dataset: criminal acts recorded by the Montréal
+police (SPVM) since 2015, with one row per reported
+incident. It is published under a CC-BY 4.0 licence.
 
-Expected dataset location:
+The raw file uses French column names. The script
+`src/prepare_data.py` translates it into the file the
+pipeline expects (see "Prepare the Dataset" in
+section 6):
 
 `data/crimes_montreal_en.csv`
+
+The `data/` folder is not committed to GitHub; each
+team member downloads the file locally. A small
+sample (`tests/data/sample_crimes.csv`) is committed
+so the tests can run without the full dataset.
 
 The preprocessing pipeline validates the raw data,
 aggregates incidents by calendar day and assigns
@@ -56,11 +66,9 @@ prevent target leakage.
 The following diagram illustrates how the training,
 serving and monitoring components interact.
 
-Solid arrows represent connections established in
-the reviewed training and serving code.
-Dashed arrows represent frontend and monitoring
-connections that require implementation or
-integration verification.
+Solid arrows are connections implemented in the
+code. The dashed arrow to Alerts is still being
+added (Grafana alert rule).
 
 ```mermaid
 flowchart TD
@@ -69,7 +77,7 @@ flowchart TD
         V[Data Validation]
         P[Feature Engineering]
         T[Prefect Training Flow]
-        RF[Random Forest Regressor]
+        RF[Random Forest and Gradient Boosting]
 
         D --> V
         V --> P
@@ -93,11 +101,11 @@ flowchart TD
         F[Flask Frontend]
         A[FastAPI Model API]
 
-        U -.->|Submit inputs| F
-        F -.->|POST /predict| A
-        A -.->|Prediction response| F
-        F -.->|Display result| U
-        R -->|Load registered model| A
+        U -->|Submit inputs| F
+        F -->|POST /predict| A
+        A -->|Prediction response| F
+        F -->|Display result| U
+        R -->|Load champion model| A
     end
 
     subgraph Monitoring["Storage and Monitoring"]
@@ -109,14 +117,15 @@ flowchart TD
         AL[Alerts]
 
         M -->|Experiment metadata| DB
-        S -.->|Normal or drifted traffic| A
-        A -.->|Prediction logs| DB
-        DB -.-> E
-        P -.->|Reference data| E
-        E -.->|Monitoring metrics| DB
-        A -.->|API metrics| PR
-        PR -.-> G
-        DB -.-> G
+        S -->|Normal or drifted traffic| A
+        A -->|Prediction logs| DB
+        DB --> E
+        P -->|Reference data| E
+        E -->|Drift and error metrics| DB
+        E -->|Retrain when drift is detected| T
+        A -->|API metrics| PR
+        PR --> G
+        DB --> G
         G -.-> AL
     end
 
@@ -128,51 +137,64 @@ flowchart TD
 
         GH --> CI
         CI -->|Lint and tests| GH
-        GH -.->|Merge to main| CD
-        CD -.-> CR
+        GH -->|Merge to main| CD
+        CD -->|Publish images| CR
     end
 ```
 
 ## 4. Model Training and Experiment Tracking
 
-The model is a Random Forest Regressor trained
-through an orchestrated Prefect pipeline.
+Two model types are trained and compared through an
+orchestrated Prefect pipeline (`flows/training_flow.py`):
+a Random Forest Regressor and a Gradient Boosting
+Regressor. The best run across both becomes the
+champion model.
 
 The training pipeline performs the following steps:
 
 1. Load and validate the raw crime dataset.
 2. Aggregate incidents and generate daily features.
-3. Train multiple Random Forest configurations.
+3. Train every configuration of both model types.
 4. Record model parameters and evaluation metrics
-   in MLflow.
-5. Register trained model versions.
-6. Assign the champion alias to the best model.
+   in MLflow, one experiment per model type.
+5. Register every trained model as a version of
+   `insy684-model`.
+6. Assign the `champion` alias to the version with
+   the lowest RMSE.
+7. Print the best run of each model type side by
+   side.
 
-The hyperparameter grid contains six configurations:
+The hyperparameter grids contain ten configurations
+in total, all with `random_state=42`:
 
-| Hyperparameter | Values |
-|---|---|
-| n_estimators | 100, 300 |
-| max_depth | 5, 10, None |
-| random_state | 42 |
+| Model | Hyperparameter | Values |
+|---|---|---|
+| Random Forest (6 runs) | n_estimators | 100, 300 |
+| | max_depth | 5, 10, None |
+| Gradient Boosting (4 runs) | n_estimators | 100, 300 |
+| | learning_rate | 0.05, 0.1 |
+| | max_depth | 3 |
 
 The data is split chronologically, with the oldest
 80% used for training and the most recent 20%
 used for evaluation.
 
-Model performance is evaluated using:
+Each run records:
 
 - Root Mean Squared Error (RMSE)
 - Mean Absolute Error (MAE)
-- Historical mean baseline
-- Seven-day lag baseline
+- RMSE of a historical mean baseline
+- RMSE of a seven-day lag baseline
 
-The model with the lowest recorded RMSE is selected
-as the champion.
+The model with the lowest RMSE is selected as the
+champion, whichever type it is. If two runs tie,
+the newer one wins, so retraining replaces an
+equally good older model.
 
 ### MLflow Configuration
 
-- Experiment: `crime-count`
+- Experiments: `crime-count` (Random Forest) and
+  `crime-count-gbr` (Gradient Boosting)
 - Registered model: `insy684-model`
 - Best model alias: `champion`
 
@@ -181,14 +203,14 @@ as the champion.
 | Tool | Role in the Project |
 |---|---|
 | Pandas | Data loading, validation, aggregation and feature engineering |
-| Scikit-learn | Random Forest training and model evaluation |
+| Scikit-learn | Random Forest and Gradient Boosting training and evaluation |
 | Prefect | Orchestration of the automated training pipeline |
 | MLflow | Experiment tracking, model registration and version management |
 | FastAPI | REST API for serving predictions from registered models |
 | Flask | User-facing application that communicates with the model API |
 | Docker | Containerization of application components |
 | Docker Compose | Coordination and networking of application services |
-| PostgreSQL | MLflow metadata storage and intended monitoring data storage |
+| PostgreSQL | MLflow metadata, logged predictions and Evidently drift metrics |
 | Traffic Simulator | Generation of normal and drifted prediction requests |
 | Evidently | Data drift and model performance evaluation |
 | Prometheus | Collection of operational API metrics |
@@ -196,7 +218,7 @@ as the champion.
 | Pytest | Automated unit and integration testing |
 | Ruff | Python linting and code quality checks |
 | GitHub Actions | Automation of testing, linting and deployment workflows |
-| GitHub Container Registry | Intended storage of published Docker images |
+| GitHub Container Registry | Storage of the Docker images published by CD |
 | Mermaid | Architecture documentation using diagram-as-code |
 
 ## 6. Local Setup
@@ -232,23 +254,32 @@ macOS or Linux:
 cp .env.example .env
 ```
 
-Configure the following variables in `.env`:
+Set your own values for these variables in `.env`:
 
 - POSTGRES_USER
 - POSTGRES_PASSWORD
 - POSTGRES_DB
-- MODEL_NAME=insy684-model
+
+Optional settings for the traffic simulator are
+described in section 10.
 
 Use local credentials and do not commit the `.env`
 file to GitHub.
 
 ### Prepare the Dataset
 
-Place the crime dataset in the following directory:
+1. Download the CSV from the
+   [Actes criminels](https://donnees.montreal.ca/dataset/actes-criminels)
+   page on the Montréal open data portal.
+2. Translate it into the file the pipeline expects.
+   The script accepts the CSV or an Excel copy:
 
-```text
-data/crimes_montreal_en.csv
+```bash
+python -m src.prepare_data path/to/actes-criminels.csv
 ```
+
+This writes `data/crimes_montreal_en.csv`, with
+English column names and categories.
 
 ### Start the Services
 
@@ -268,9 +299,14 @@ View service logs:
 docker compose logs -f
 ```
 
-The current Docker Compose configuration starts
-PostgreSQL, MLflow, the model API, Prometheus,
-Grafana and a frontend service placeholder.
+Docker Compose starts PostgreSQL, MLflow, the
+model API, the Flask frontend, Prometheus, Grafana,
+the traffic simulator and the Evidently monitoring
+job.
+
+The API answers predictions only once a champion
+model exists, so run the training pipeline below
+after the first start.
 
 ### Run the Training Pipeline
 
@@ -278,10 +314,12 @@ The training flow runs from the repository root
 in a Python environment containing the required
 training dependencies.
 
-Install the training dependencies using the
-project's dependency specifications where available.
-The core libraries include Prefect, MLflow, Pandas,
-Scikit-learn and Skops.
+Install the training dependencies (the same ones
+the CI pipeline uses):
+
+```bash
+pip install "pandas<3.1" mlflow==3.18.0 scikit-learn prefect openpyxl
+```
 
 For local training on Windows PowerShell:
 
@@ -297,13 +335,10 @@ export MLFLOW_TRACKING_URI=http://localhost:5000
 python -m flows.training_flow --data data/crimes_montreal_en.csv
 ```
 
-The training flow registers trained models in
-MLflow and identifies the champion model.
-
-The API currently defaults to loading the latest
-registered version. Champion alias serving requires
-additional configuration or an update to the
-model-loading URI.
+The training flow registers every trained model in
+MLflow and gives the best one the `champion` alias.
+The API serves the champion and picks up a new one
+automatically (see section 8).
 
 ## 7. Application Services
 
@@ -319,20 +354,30 @@ model-loading URI.
 
 ## 8. Model API
 
-The FastAPI service retrieves a registered model
-from MLflow and exposes prediction functionality
-through a REST API.
+The FastAPI service (`api/main.py`) serves the
+model that has the `champion` alias in the MLflow
+registry. Its library versions are pinned in
+`api/requirements.txt` to match the MLflow v3.18.0
+server.
 
 The model is loaded when the first prediction
-request is received and cached for subsequent
-requests.
+request is received. After that, the API checks
+MLflow at most every 60 seconds
+(`MODEL_REFRESH_SECONDS`). If retraining has moved
+the champion alias to a new version, the API loads
+it without a restart. If MLflow cannot be reached,
+the API keeps serving the model it already has.
+
+Every prediction is saved to PostgreSQL so that
+Evidently can monitor it (section 10).
 
 ### API Endpoints
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| GET | /health | Check API status and whether the model is loaded |
+| GET | /health | API status, whether a model is loaded and which version |
 | POST | /predict | Generate a daily crime count prediction |
+| GET | /metrics | Request count, latency and errors for Prometheus |
 
 ### Example Prediction Request
 
@@ -360,16 +405,39 @@ requests.
 The response above is illustrative and does not
 represent an actual model evaluation.
 
-The API returns an error when the registered model
-is unavailable or the supplied features are invalid.
+An optional `actual` field can carry the real crime
+count for that day. The traffic simulator sends it
+so Evidently can measure the model's error.
+
+### Input Validation
+
+Each feature must be present and within its range,
+otherwise the API answers `422` with a message
+naming the problem:
+
+| Feature | Accepted values |
+|---|---|
+| day_of_week | Whole number from 0 to 6 |
+| month | Whole number from 1 to 12 |
+| is_weekend | 0 or 1 |
+| lag_1, lag_7, rolling_mean_7 | From 0 to 10,000 |
+
+Unknown features and non-numeric values are also
+rejected. The upper limit is far above real daily
+counts, so drifted traffic is still accepted and
+logged.
+
+The API answers `503` when no champion model is
+available yet.
 
 ## 9. Flask Frontend
 
-The frontend is designed to provide an accessible
-interface for obtaining daily crime count predictions
-without interacting directly with the model API.
+The frontend (`frontend/app.py`) provides an
+accessible interface for obtaining daily crime count
+predictions without interacting directly with the
+model API.
 
-Users will provide:
+Users provide:
 
 - Prediction date
 - Crime count from the previous day
@@ -383,9 +451,9 @@ features to FastAPI in JSON format.
 The prediction returned by FastAPI is displayed
 through the web interface.
 
-The frontend operates independently from the model
-API and is intended to run in a separate Docker
-container on port 8080.
+The frontend runs in its own Docker container on
+port 8080 and reaches the model API over the
+Docker Compose network.
 
 ![Flask frontend showing a prediction from the champion model](frontend/frontend.png)
 
@@ -397,36 +465,68 @@ counts.*
 
 ## 10. Monitoring and Drift Detection
 
-The monitoring architecture is designed to assess
-both application reliability and model performance.
+The monitoring covers both application reliability
+and model performance.
 
 ### Operational Monitoring
 
-Prometheus is intended to collect:
+Prometheus collects the API's `/metrics` endpoint
+every 15 seconds:
 
 - API request counts
 - Request latency
 - Error rates
 
-Grafana visualizes these operational metrics and
-supports configurable alerts.
+Grafana loads its data sources (Prometheus and
+PostgreSQL) and the "Model API" dashboard from the
+`grafana/` folder at startup, so the dashboard is
+saved as code in the repository. It shows the
+request rate, p95 latency, error rate and drift
+share. Log in at http://localhost:3000.
 
 ### Model Monitoring
 
-Evidently is intended to compare incoming prediction
-data with reference data to identify changes in
-feature distributions.
+The Evidently job (`monitoring/evidently_job.py`)
+runs every 60 seconds (`CHECK_INTERVAL`). Each time
+it:
 
-Model performance metrics can also be calculated
-when actual crime counts become available.
-
-PostgreSQL is intended to store prediction logs
-and monitoring results for visualization in Grafana.
+1. Reads the latest 100 predictions the API saved
+   in PostgreSQL.
+2. Compares their input features with reference
+   data: training days from the same months of the
+   most recent year, since crime is seasonal.
+3. Marks a feature as drifted when its distribution
+   moved by more than one standard deviation, and
+   the data as drifted when at least half of the
+   monitored features drifted.
+4. Calculates MAE and RMSE for predictions that
+   came with the real crime count.
+5. Saves the results as one row in the
+   `drift_metrics` table, which Grafana reads.
+6. If drift is detected, retrains by running the
+   Prefect training flow, at most once per hour
+   (`RETRAIN_COOLDOWN`). The API picks up the new
+   champion within a minute.
 
 ### Traffic Simulation
 
-The traffic simulator will submit unseen observations
-to the application under normal and drifted conditions.
+The traffic simulator (`simulator/simulate.py`)
+sends the most recent 20% of days (the days held
+out from training, so the model has never seen
+them) to the API, two requests per second, with
+the real crime count for each day.
+
+Drift is simulated by multiplying every daily crime
+count by `DRIFT_FACTOR` (1.6 by default, i.e. 60%
+more crimes). Set one of these in `.env`, then
+restart the simulator with
+`docker compose up -d simulator`:
+
+| Setting | Effect |
+|---|---|
+| `DRIFT=false` | Normal traffic (default) |
+| `DRIFT=true` | Drifted traffic from the start |
+| `DRIFT_AFTER=200` | 200 normal requests, then drifted traffic |
 
 ### Normal Traffic Dashboard
 
@@ -435,33 +535,35 @@ the normal traffic simulation.
 
 ### Drifted Traffic Dashboard
 
-Screenshot, drift metrics and evidence of an alert
-or retraining trigger to be added following the
-drift simulation.
-
-The monitoring connections and alert behaviour
-must be verified once all components are integrated.
+Screenshot, drift metrics and evidence of the
+alert and retraining trigger to be added following
+the drift simulation.
 
 ## 11. Testing and Continuous Integration
 
 The project uses Pytest and Ruff to support automated
 testing and Python code quality.
 
-The testing strategy includes:
+| Test file | What it checks |
+|---|---|
+| `test_data_validation.py` | Required columns are present; missing or unreadable dates are rejected |
+| `test_preprocessing.py` | Daily counts and features from a known input; no missing days; features in valid ranges |
+| `test_train.py` | Runs logged to each model type's experiment; champion chosen across both; comparison table |
+| `test_training_flow.py` | The Prefect flow trains every model type, logs metrics, and every model beats a naive baseline |
+| `test_predictions.py` | Predictions stay in a valid range and move the expected way when one feature changes |
+| `test_monitoring.py` | Simulator and injected drift, prediction logging, drift detection on normal, drifted and seasonal data, error metrics, retraining trigger and cooldown |
+| `test_integration.py` | Train, register a champion, then call the real API: predictions, input validation, `/metrics` and reloading a new champion |
 
-- Data validation
-- Feature engineering correctness
-- Model performance against a baseline
-- Prediction validity
-- Drift detection
-- API integration
+GitHub Actions runs on every pull request and push:
 
-GitHub Actions runs automated quality checks to
-support the pull request workflow.
-
-The continuous deployment objective is to build
-Docker images following merges into the main branch
-and publish them to GitHub Container Registry.
+- **CI** validates `docker-compose.yml`, lints with
+  Ruff, runs the unit tests and runs the
+  integration test as a separate job.
+- **CD** builds the api, mlflow, frontend,
+  simulator and evidently Docker images after every
+  merge to `main` and publishes them to GitHub
+  Container Registry
+  (`ghcr.io/astridphilippet/insy684-<name>`).
 
 ## 12. Teardown
 
@@ -477,11 +579,16 @@ Restart the application:
 docker compose up -d --build
 ```
 
-The MLflow artifact volume is retained by a standard
-teardown. PostgreSQL persistence should be verified
-before removing containers, since the reviewed
-configuration does not define a dedicated database
-volume.
+A standard teardown keeps the data: PostgreSQL
+(MLflow runs, logged predictions, drift metrics)
+and the MLflow model files are stored in Docker
+volumes.
+
+To delete everything, including those volumes:
+
+```bash
+docker compose down -v
+```
 
 ## 13. Collaboration Workflow
 
@@ -500,7 +607,15 @@ must never be committed to the repository.
 
 ## 14. Project Status
 
-This documentation reflects the current development
-stage of the project and will be updated as the
-frontend, monitoring and deployment components are
-fully integrated and tested.
+All components are implemented and start with
+`docker compose up`: training with MLflow and
+Prefect, the model API, the frontend, prediction
+logging, Evidently drift detection with automatic
+retraining, Prometheus, Grafana, and CI/CD with
+GitHub Actions.
+
+Remaining work:
+
+- Grafana alert rule
+- Monitoring screenshots for normal and drifted
+  traffic
