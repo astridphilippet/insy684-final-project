@@ -5,8 +5,8 @@
     "name": "adtv4hb",
     "namespace": "default",
     "uid": "eb27f583-aba2-4d61-9b91-f5c143836f95",
-    "resourceVersion": "1796330547040996",
-    "generation": 2,
+    "resourceVersion": "1796331096271008",
+    "generation": 3,
     "creationTimestamp": "2026-12-03T20:31:20Z",
     "labels": {
       "grafana.app/deprecatedInternalID": "2888888491806720"
@@ -15,11 +15,11 @@
       "grafana.app/createdBy": "access-policy:service",
       "grafana.app/managedBy": "classic-file-provisioning",
       "grafana.app/managerId": "default",
-      "grafana.app/sourceChecksum": "67249b363a6fb912ef6498082b85998a",
+      "grafana.app/sourceChecksum": "51c94ff3760f2b0804f31212e8cadae0",
       "grafana.app/sourcePath": "/etc/grafana/dashboards/model-api.json",
-      "grafana.app/sourceTimestamp": "1796330506000",
+      "grafana.app/sourceTimestamp": "1796331075000",
       "grafana.app/updatedBy": "access-policy:service",
-      "grafana.app/updatedTimestamp": "2026-12-03T20:42:27Z",
+      "grafana.app/updatedTimestamp": "2026-12-03T20:51:36Z",
       "grafana.app/folder": ""
     }
   },
@@ -444,7 +444,7 @@
           "description": "",
           "id": 4,
           "links": [],
-          "title": "Request Rate",
+          "title": "Error rate (5xx)",
           "vizConfig": {
             "group": "timeseries",
             "kind": "VizConfig",
