@@ -237,7 +237,7 @@ def main() -> None:
     monitor = DriftMonitor(
         engine,
         reference,
-        retrain=lambda: retrain_with_flow(data_path),
+        retrain=lambda: None,
         window=int(os.getenv("WINDOW", "100")),
         min_rows=int(os.getenv("MIN_ROWS", "30")),
         threshold=float(os.getenv("DRIFT_THRESHOLD", "1.0")),
