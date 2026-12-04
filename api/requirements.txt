@@ -9,3 +9,7 @@ pydantic==2.13.5
 prometheus-fastapi-instrumentator==8.1.0
 sqlalchemy==2.1.9
 psycopg[binary]==3.3.9
+# OpenTelemetry 1.46.0 breaks FastAPI 0.165.1 (get_logger() TypeError on
+# every request), so stay on 1.45 until FastAPI supports it.
+opentelemetry-api==1.45.3
+opentelemetry-sdk==1.45.3

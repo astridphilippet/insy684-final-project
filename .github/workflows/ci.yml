@@ -29,7 +29,7 @@ jobs:
 
       - name: Install dependencies
         # evidently 0.7.23 does not import with pandas 3.1+, hence the cap.
-        run: pip install "pandas<3.1" pytest ruff mlflow scikit-learn prefect evidently==0.7.23
+        run: pip install "pandas<3.1" pytest ruff mlflow scikit-learn prefect evidently==0.7.23 "opentelemetry-api<1.46" "opentelemetry-sdk<1.46"
 
       - name: Lint with ruff
         run: ruff check --select E,F .
@@ -54,3 +54,4 @@ jobs:
 
       - name: Run integration test (train -> MLflow registry -> API)
         run: pytest -v tests/test_integration.py
+        
