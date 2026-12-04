@@ -503,10 +503,7 @@ it:
    came with the real crime count.
 5. Saves the results as one row in the
    `drift_metrics` table, which Grafana reads.
-6. If drift is detected, retrains by running the
-   Prefect training flow, at most once per hour
-   (`RETRAIN_COOLDOWN`). The API picks up the new
-   champion within a minute.
+6. If drift is detected, records a retraining trigger (`retrain_triggered`) and logs it. Automatic retraining is currently disabled: the retrain action does nothing (`retrain=lambda: None`), because repeated retraining created many MLflow model versions. `RETRAIN_COOLDOWN` (default 3600 seconds) limits how often a trigger is recorded.
 
 ### Traffic Simulation
 
@@ -530,14 +527,19 @@ restart the simulator with
 
 ### Normal Traffic Dashboard
 
-Screenshot and observations to be added following
-the normal traffic simulation.
+With `DRIFT=false`, the simulator sends normal traffic. The screenshot shows the Model API dashboard over the last 6 hours.
+
+![Normal traffic dashboard](docs/normal-traffic-dashboard.png)
+
+Drift share stays low but is not zero. It spikes to about 0.4 around 21:20, before the drift test started. We have not yet identified the cause of these spikes.
 
 ### Drifted Traffic Dashboard
 
-Screenshot, drift metrics and evidence of the
-alert and retraining trigger to be added following
-the drift simulation.
+With `DRIFT=true`, every daily crime count is multiplied by `DRIFT_FACTOR` (1.6). The screenshot shows drift share rising to about 0.6.
+
+![Drifted traffic dashboard](docs/drifted-traffic-dashboard.png)
+
+The Grafana alert "Drift share high" is provisioned from `grafana/provisioning/alerting/drift-alert.yml`. It fires when drift share goes above 0.3. During testing, the threshold was temporarily lowered to 0.1 so the alert would fire.
 
 ## 11. Testing and Continuous Integration
 
