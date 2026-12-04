@@ -67,8 +67,8 @@ The following diagram illustrates how the training,
 serving and monitoring components interact.
 
 Solid arrows are connections implemented in the
-code. The dashed arrow to Alerts is still being
-added (Grafana alert rule).
+code. The dashed arrow to Alerts is the Grafana
+alert rule that fires when drift share is high.
 
 ```mermaid
 flowchart TD
@@ -540,6 +540,12 @@ With `DRIFT=true`, every daily crime count is multiplied by `DRIFT_FACTOR` (1.6)
 ![Drifted traffic dashboard](docs/drifted-traffic-dashboard.png)
 
 The Grafana alert "Drift share high" is provisioned from `grafana/provisioning/alerting/drift-alert.yml`. It fires when drift share goes above 0.3. During testing, the threshold was temporarily lowered to 0.1 so the alert would fire.
+
+### Drift Alert Firing
+
+With `DRIFT=true`, drift share rises above 0.3 and the "Drift share high" alert moves to the Firing state in Grafana (Alerting → Alert rules).
+
+![Drift share high alert in Firing state](docs/drift-alert-firing.png)
 
 ## 11. Testing and Continuous Integration
 
